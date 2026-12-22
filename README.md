@@ -2,6 +2,10 @@
 
 在同一台 Linux 主机上部署和管理多个《求生之路 2》专用服务器，支持 Docker 和本机 systemd 两种方式。
 
+## AI 使用说明
+
+本脚本在编写、调试和整理使用文档时使用了 ChatGPT 辅助。
+
 ## 借鉴与致谢
 
 本项目的 Linux 开服流程、换源和 SteamCMD 快速下载方案借鉴了 [cj-mimang/l4d2 的 Linux 服务端安装说明](https://gitee.com/cj-mimang/l4d2/blob/master/server_install/linux/README.md)。感谢原项目作者的分享。
