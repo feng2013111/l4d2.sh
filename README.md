@@ -12,10 +12,9 @@
 
 ## 在 Linux 服务器上下载
 
-适用于使用 systemd 的 x86_64 Debian 或 Ubuntu。用 SSH 登录服务器后，在终端执行以下命令，将 [init.sh](https://raw.githubusercontent.com/feng2013111/l4d2sever/main/init.sh) 下载到个人目录下的独立文件夹。
+适用于使用 systemd 的 x86_64 Debian 或 Ubuntu。用 SSH 登录服务器后，在终端执行以下命令，将 [init.sh](https://raw.githubusercontent.com/feng2013111/l4d2sever/main/init.sh) 下载到当前目录。
 
 ```bash
-mkdir -p "$HOME/l4d2sever" && cd "$HOME/l4d2sever" &&
 curl -fL --retry 3 https://raw.githubusercontent.com/feng2013111/l4d2sever/main/init.sh -o init.sh
 ```
 
@@ -23,10 +22,10 @@ curl -fL --retry 3 https://raw.githubusercontent.com/feng2013111/l4d2sever/main/
 
 ## 启动管理菜单
 
-首次运行前请查看脚本内容。以后打开菜单时直接执行下面的命令，无需重新下载。已使用 root 登录时可以省略 `sudo`。
+首次运行前请查看脚本内容。以后在脚本所在目录执行下面的命令即可打开菜单，无需重新下载。已使用 root 登录时可以省略 `sudo`。
 
 ```bash
-cd "$HOME/l4d2sever" && sudo bash init.sh
+sudo bash init.sh
 ```
 
 1. 输入 **0**，选择 Docker 或本机。Docker 模式会在缺少 Docker 时自动安装。
