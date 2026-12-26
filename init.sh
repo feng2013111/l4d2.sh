@@ -92,9 +92,17 @@ engine(){
 deps(){
     if [[ $kind == docker ]]; then
         engine
-        docker build --build-arg "MIRROR=$mirror" -t "$image" - <<'BUILD'
+        local context
+        context=$(mktemp -d)
+        if [[ ! -s /etc/ssl/certs/ca-certificates.crt ]]; then
+            apt-get update
+            apt-get install -y ca-certificates
+        fi
+        cp /etc/ssl/certs/ca-certificates.crt "$context/ca-certificates.crt"
+        docker build --build-arg "MIRROR=$mirror" -t "$image" -f - "$context" <<'BUILD'
 FROM debian:bookworm-slim
 ARG MIRROR
+COPY ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 RUN set -e; \
     install_deps() { apt-get -o APT::Update::Error-Mode=any update && apt-get install -y --no-install-recommends ca-certificates curl tar gzip lib32gcc-s1 lib32stdc++6 lib32z1 libc6-i386; }; \
     src=/etc/apt/sources.list.d/debian.sources; \
@@ -105,6 +113,8 @@ RUN set -e; \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /data
 BUILD
+        rm -f "$context/ca-certificates.crt"
+        rmdir "$context"
         save_source
     else
         apt-get update
@@ -202,6 +212,7 @@ load(){
     user=l4g$id
     name=l4d2-$id
     data=$dir/data
+    if [[ -f $dir/location ]]; then read -r data < "$dir/location"; fi
     unit=$name.service
     local settings=("$id sever" c2m1_highway coop server.cfg 30 "-nobreakpad -noassert")
     if [[ -f $dir/settings ]]; then mapfile -t settings < "$dir/settings"; fi
@@ -211,19 +222,45 @@ load(){
     read -ra more <<< "${settings[5]}"
     args+=("${more[@]}")
 }
+choose_location(){
+    i=1
+    while [[ -e $base/$i ]] || getent passwd "l4g$i" >/dev/null || [[ -e /etc/systemd/system/l4d2-$i.service ]]; do ((i+=1)); done
+    local parent
+    while :; do
+        ask "安装到哪个新目录？输入宿主机绝对路径，如 /srv/l4d2-$i，回车使用 $base/$i/data：" destination
+        [[ -n $destination ]] || return 0
+        destination=${destination%/}
+        if [[ ! $destination =~ ^/[a-zA-Z0-9_./-]+$ || $destination == *//* || /$destination/ == */../* || /$destination/ == */./* ]]; then
+            echo '请输入绝对路径，仅使用英文、数字、点、横线或下划线。'; continue
+        fi
+        if [[ $destination == "$base/$i/data" ]]; then return 0; fi
+        if [[ -e $destination || -L $destination || $destination == "$base"/* ]]; then
+            echo '请指定一个尚不存在的独立目录，不会覆盖已有文件。'; continue
+        fi
+        parent=$(dirname -- "$destination")
+        while [[ ! -e $parent && ! -L $parent ]]; do parent=$(dirname -- "$parent"); done
+        if [[ ! -d $parent || $(realpath -e -- "$parent") != "$parent" ]] || ! runuser -u nobody -- test -x "$parent"; then
+            echo '父目录含软链接或普通用户无法进入，请选择其他位置，例如 /srv/l4d2-1。'; continue
+        fi
+        return 0
+    done
+}
 allocate(){
     port=27015
     while grep -qs " $port$" "$base"/*/meta || ss -H -lntu | awk '{print $5}' | grep -E ":$port$" >/dev/null; do
         ((port+=1))
         ((port<65535)) || fail 端口不足
     done
-    i=1
-    while [[ -e $base/$i ]] || getent passwd "l4g$i" >/dev/null || [[ -e /etc/systemd/system/l4d2-$i.service ]]; do ((i+=1)); done
+    local destination=${destination:-$base/$i/data}
     install -d -m 755 "$base/$i"
-    useradd -M -d "$base/$i/data" -s /usr/sbin/nologin "l4g$i"
+    mkdir -p -- "$(dirname -- "$destination")"
+    mkdir -m 700 -- "$destination" || fail 目录已存在，请重新选择
+    useradd -M -d "$destination" -s /usr/sbin/nologin "l4g$i"
+    chown "l4g$i" "$destination"
+    printf '%s\n' "$destination" > "$base/$i/location"
     echo "$kind $port" > "$base/$i/meta"
     load "$i"
-    install -d -m 700 -o "$user" "$data"
+    echo "安装目录：$data，游戏文件：$data/game"
     echo "已创建 $name ($kind)，端口 $port。中断后可用 6 继续下载。"
 }
 running(){
@@ -420,6 +457,7 @@ action(){
     case $1 in
         0|1|2)
             backend
+            if [[ $1 != 1 ]]; then choose_location; fi
             mirror=mirrors.tencent.com
             echo '默认永久切换至腾讯云公网 APT 源'
             if [[ $kind == local ]]; then local_source; save_source; fi
