@@ -1,4 +1,4 @@
-# l4d2.sh
+# l4d2sever
 
 在同一台 Linux 主机上部署和管理多个《求生之路 2》专用服务器，支持 Docker 和本机 systemd 两种方式。
 
@@ -10,12 +10,23 @@
 
 本项目的 Linux 开服流程、换源和 SteamCMD 快速下载方案借鉴了 [cj-mimang/l4d2 的 Linux 服务端安装说明](https://gitee.com/cj-mimang/l4d2/blob/master/server_install/linux/README.md)。感谢原项目作者的分享。
 
-## 首次运行
+## 在 Linux 服务器上下载
 
-适用于使用 systemd 的 x86_64 Debian 或 Ubuntu。将脚本放到可信用户管理的独立目录，阅读脚本后运行以下命令。
+适用于使用 systemd 的 x86_64 Debian 或 Ubuntu。用 SSH 登录服务器后，在终端执行以下命令，将 [init.sh](https://raw.githubusercontent.com/feng2013111/l4d2sever/main/init.sh) 下载到个人目录下的独立文件夹。
 
 ```bash
-sudo bash init.sh
+mkdir -p "$HOME/l4d2sever" && cd "$HOME/l4d2sever" &&
+curl -fL --retry 3 https://raw.githubusercontent.com/feng2013111/l4d2sever/main/init.sh -o init.sh
+```
+
+如果提示找不到 `curl`，先执行 `sudo apt-get update && sudo apt-get install -y curl ca-certificates`，再重新执行下载命令。
+
+## 启动管理菜单
+
+首次运行前请查看脚本内容。以后打开菜单时直接执行下面的命令，无需重新下载。已使用 root 登录时可以省略 `sudo`。
+
+```bash
+cd "$HOME/l4d2sever" && sudo bash init.sh
 ```
 
 1. 输入 **0**，选择 Docker 或本机。Docker 模式会在缺少 Docker 时自动安装。
